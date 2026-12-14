@@ -44,9 +44,17 @@
   fill: var(--trace);
 }
 
-.trace[data-status="down"] .beam {
+.beam[data-down] {
   fill: var(--sc-signal-down);
 }
 .trace[data-status="paused"] .beam {
   display: none;
+}
+
+.empty {
+  display: inline-block;
+  width: 132px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  color: var(--sc-ink-ghost);
 }

@@ -1,4 +1,4 @@
-import type { MonitorStatus } from "@/lib/mock-data";
+﻿import type { MonitorStatus } from "@/lib/types";
 import classes from "./StatusDot.module.css";
 
 export function StatusDot({ status, size = "sm" }: { status: MonitorStatus; size?: "sm" | "lg" }) {

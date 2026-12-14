@@ -253,3 +253,51 @@
 .muted {
   color: var(--sc-ink-faint);
 }
+
+/* ---------- Loading skeleton ---------- */
+
+.skeleton {
+  border-radius: 6px;
+  background: var(--sc-panel-raised);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.skeletonHeadline {
+  width: 320px;
+  max-width: 100%;
+  height: 32px;
+  margin: 10px 0 10px;
+}
+
+.skeletonLine {
+  width: 420px;
+  max-width: 100%;
+  height: 16px;
+}
+
+.skeletonPanel {
+  height: 102px;
+}
+
+.skeletonBoard {
+  height: 320px;
+  margin-top: 74px;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+.summary code {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  color: var(--sc-ink);
+}

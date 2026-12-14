@@ -1,8 +1,20 @@
+import { Suspense } from "react";
+import { CheckerStatus } from "@/components/CheckerStatus";
 import { DashboardShell } from "@/components/DashboardShell";
 
 // Every page under /dashboard is rendered inside this layout.
-// When you navigate between dashboard pages, the shell stays mounted
-// and only {children} changes, so the sidebar never flickers.
+// The shell renders instantly; the checker status streams in when the
+// database answers. That's what the <Suspense> boundary allows.
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <DashboardShell
+      footer={
+        <Suspense fallback={null}>
+          <CheckerStatus />
+        </Suspense>
+      }
+    >
+      {children}
+    </DashboardShell>
+  );
 }

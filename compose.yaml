@@ -1,0 +1,32 @@
+# Local infrastructure for StatusCraft.
+# Start:  npm run db:up      (docker compose up -d --wait)
+# Stop:   docker compose down        (data is kept in the named volume)
+# Wipe:   docker compose down -v     (deletes the volume = all data)
+#
+# Redis and Caddy will join this file in later milestones.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: statuscraft-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: statuscraft
+      POSTGRES_PASSWORD: statuscraft # local-only password; production uses a secret
+      POSTGRES_DB: statuscraft
+    ports:
+      # "127.0.0.1:" = only reachable from this computer, not from your network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # A named volume survives container restarts and re-creates.
+      # Postgres 18 images expect the mount at /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Lets "docker compose up --wait" block until Postgres accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U statuscraft -d statuscraft"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

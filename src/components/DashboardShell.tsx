@@ -29,8 +29,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { monitors } from "@/lib/mock-data";
-import { StatusDot } from "./StatusDot";
 import { Wordmark } from "./Wordmark";
 import classes from "./DashboardShell.module.css";
 
@@ -42,7 +40,10 @@ const navItems = [
   { label: "Settings", href: "/dashboard/settings", icon: IconSettings, soon: true },
 ];
 
-export function DashboardShell({ children }: { children: ReactNode }) {
+// `footer` is rendered by the SERVER (it reads the database) and passed in
+// as a prop. Client Components can't query the database themselves, but
+// they can display server-rendered pieces they receive like this.
+export function DashboardShell({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   const [mobileOpened, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
   const { toggleColorScheme } = useMantineColorScheme();
@@ -130,13 +131,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           })}
         </AppShell.Section>
 
-        <AppShell.Section className={classes.footer}>
-          <div className={classes.footerStatus}>
-            <StatusDot status="up" />
-            Checker online
-          </div>
-          <div className={classes.footerMeta}>{monitors.length} monitors · 1 region</div>
-        </AppShell.Section>
+        <AppShell.Section className={classes.footer}>{footer}</AppShell.Section>
       </AppShell.Navbar>
 
       <AppShell.Main>{children}</AppShell.Main>

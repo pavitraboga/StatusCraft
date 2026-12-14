@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 // Client Component because Tooltip clones its child element to attach hover
 // handlers. That only works when the child is created on the client side.
 
 import { Tooltip } from "@mantine/core";
-import type { DayStatus } from "@/lib/mock-data";
+import type { DayStatus } from "@/lib/types";
 import classes from "./UptimeBar.module.css";
 
 const LABELS: Record<DayStatus, string> = {
