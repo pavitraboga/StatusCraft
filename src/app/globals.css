@@ -1,0 +1,83 @@
+/*
+  StatusCraft design tokens.
+  Named after the product's world (instrument panel, ink, signal lamps)
+  so every component reads from the same small vocabulary.
+  Mantine's own variables are pointed at these too, so its components match.
+*/
+
+:root {
+  --sc-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-mantine-color-scheme="dark"] {
+  /* surfaces: one hue, small lightness steps */
+  --sc-canvas: #111210;
+  --sc-panel: #161714;
+  --sc-panel-raised: #1d1e1a;
+
+  /* text: four tiers */
+  --sc-ink: #e6e8de;
+  --sc-ink-soft: #a3a698;
+  --sc-ink-faint: #6e7166;
+  --sc-ink-ghost: #4a4c44;
+
+  /* rules (borders) are translucent so they sit quietly on any surface */
+  --sc-rule: rgba(230, 232, 222, 0.08);
+  --sc-rule-strong: rgba(230, 232, 222, 0.14);
+  --sc-graticule: rgba(230, 232, 222, 0.06);
+
+  /* signal lamps: the only saturated colors in the UI */
+  --sc-signal-up: #7ce38b;
+  --sc-signal-warn: #f2b84b;
+  --sc-signal-down: #ff6151;
+  --sc-signal-idle: #55584f;
+  --sc-tape-empty: #262822;
+  --sc-alarm-wash: rgba(255, 97, 81, 0.055);
+  --sc-warn-wash: rgba(242, 184, 75, 0.045);
+
+  --mantine-color-body: var(--sc-canvas);
+  --mantine-color-text: var(--sc-ink);
+  --mantine-color-dimmed: var(--sc-ink-soft);
+  --mantine-color-default-border: var(--sc-rule-strong);
+}
+
+:root[data-mantine-color-scheme="light"] {
+  --sc-canvas: #f7f6f0;
+  --sc-panel: #fdfcf8;
+  --sc-panel-raised: #f1f0e9;
+
+  --sc-ink: #1a1b16;
+  --sc-ink-soft: #55574e;
+  --sc-ink-faint: #85877c;
+  --sc-ink-ghost: #b4b5ab;
+
+  --sc-rule: rgba(26, 27, 22, 0.09);
+  --sc-rule-strong: rgba(26, 27, 22, 0.16);
+  --sc-graticule: rgba(26, 27, 22, 0.06);
+
+  --sc-signal-up: #1e9e4a;
+  --sc-signal-warn: #c27c0e;
+  --sc-signal-down: #d7372a;
+  --sc-signal-idle: #a8a99f;
+  --sc-tape-empty: #e6e5dd;
+  --sc-alarm-wash: rgba(215, 55, 42, 0.05);
+  --sc-warn-wash: rgba(194, 124, 14, 0.05);
+
+  --mantine-color-body: var(--sc-canvas);
+  --mantine-color-text: var(--sc-ink);
+  --mantine-color-dimmed: var(--sc-ink-soft);
+  --mantine-color-default-border: var(--sc-rule-strong);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tooltips read like instrument readouts */
+.mantine-Tooltip-tooltip {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  background: var(--sc-panel-raised);
+  color: var(--sc-ink);
+  box-shadow: 0 0 0 1px var(--sc-rule-strong);
+}

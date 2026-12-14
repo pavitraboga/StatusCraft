@@ -1,0 +1,52 @@
+.trace {
+  --trace: var(--sc-signal-up);
+  display: block;
+  overflow: visible;
+}
+
+.trace[data-status="degraded"] {
+  --trace: var(--sc-signal-warn);
+}
+/* A down monitor's history was fine. Only the flatline is alarming. */
+.trace[data-status="down"] {
+  --trace: var(--sc-ink-faint);
+}
+.trace[data-status="paused"] {
+  --trace: var(--sc-signal-idle);
+}
+
+.grid {
+  stroke: var(--sc-graticule);
+  stroke-width: 1;
+}
+
+.line,
+.flat {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line {
+  stroke: var(--trace);
+}
+
+.trace[data-status="paused"] .line {
+  stroke-dasharray: 2 3;
+}
+
+.flat {
+  stroke: var(--sc-signal-down);
+}
+
+.beam {
+  fill: var(--trace);
+}
+
+.trace[data-status="down"] .beam {
+  fill: var(--sc-signal-down);
+}
+.trace[data-status="paused"] .beam {
+  display: none;
+}

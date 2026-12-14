@@ -1,0 +1,33 @@
+/* "Ticker tape": one mark per day, oldest on the left. */
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+  min-width: 200px;
+}
+
+.tick {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 1px;
+  background: var(--sc-signal-up);
+  /* Healthy days are quiet; bad days are full strength, so they jump out. */
+  opacity: 0.42;
+  transition: opacity 120ms var(--sc-ease-out);
+}
+
+.tick:hover {
+  opacity: 1;
+}
+
+.tick[data-status="degraded"] {
+  background: var(--sc-signal-warn);
+  opacity: 1;
+}
+.tick[data-status="down"] {
+  background: var(--sc-signal-down);
+  opacity: 1;
+}
+.tick[data-status="nodata"] {
+  background: var(--sc-tape-empty);
+}

@@ -1,0 +1,53 @@
+/* CSS Modules: class names here are scoped to this component automatically. */
+.dot {
+  --size: 8px;
+  position: relative;
+  flex-shrink: 0;
+  display: inline-block;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--sc-signal-idle);
+}
+
+/* Style by data attribute instead of one class per status. */
+.dot[data-status="up"] {
+  background: var(--sc-signal-up);
+}
+.dot[data-status="degraded"] {
+  background: var(--sc-signal-warn);
+}
+.dot[data-status="down"] {
+  background: var(--sc-signal-down);
+}
+
+.dot[data-size="lg"] {
+  --size: 12px;
+}
+
+/* Only an outage pulses. Motion means "look here", so healthy rows stay still. */
+.dot[data-status="down"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: alarm 1.6s var(--sc-ease-out) infinite;
+}
+
+@keyframes alarm {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot::after {
+    animation: none !important;
+  }
+}
