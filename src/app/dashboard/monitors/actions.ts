@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { monitors } from "@/db/schema";
+import { scheduleMonitor, syncScheduleSafely, unscheduleMonitor } from "@/lib/queue";
 import { getCurrentUser } from "@/lib/session";
 import { monitorInput, type MonitorInput } from "@/lib/validation/monitor";
 import {
@@ -88,7 +89,15 @@ export async function createMonitor(
     return { errors: { url: ["You're already monitoring this URL"] }, values };
   }
 
-  await db.insert(monitors).values({ ...toColumns(parsed.data), userId: user.id });
+  const [created] = await db
+    .insert(monitors)
+    .values({ ...toColumns(parsed.data), userId: user.id })
+    .returning();
+
+  // Postgres first (the source of truth), then the schedule in Redis.
+  // If Redis is down, the monitor is still saved; the worker's reconcile
+  // loop adds the schedule later.
+  await syncScheduleSafely(() => scheduleMonitor(created));
 
   // redirect() works by throwing a special error, so it must come LAST
   // (and never inside a try/catch, which would swallow it).
@@ -132,8 +141,11 @@ export async function updateMonitor(
     .update(monitors)
     .set(toColumns(parsed.data))
     .where(and(eq(monitors.id, id), eq(monitors.userId, user.id)))
-    .returning({ id: monitors.id });
+    .returning();
   if (updated.length === 0) return { message: "Monitor not found.", values };
+
+  // The interval may have changed: upsert replaces the old schedule.
+  await syncScheduleSafely(() => scheduleMonitor(updated[0]));
 
   redirect("/dashboard/monitors");
 }
@@ -143,7 +155,12 @@ export async function deleteMonitor(id: string): Promise<void> {
   if (!monitorId.safeParse(id).success) return;
 
   // Its checks and incidents go too (ON DELETE CASCADE in the schema).
-  await db.delete(monitors).where(and(eq(monitors.id, id), eq(monitors.userId, user.id)));
+  const deleted = await db
+    .delete(monitors)
+    .where(and(eq(monitors.id, id), eq(monitors.userId, user.id)))
+    .returning({ id: monitors.id });
+  // Only touch Redis if a row was actually ours and got deleted.
+  if (deleted.length > 0) await syncScheduleSafely(() => unscheduleMonitor(id));
   refresh(); // re-render the current page so the row disappears
 }
 
@@ -151,9 +168,12 @@ export async function setMonitorPaused(id: string, paused: boolean): Promise<voi
   const user = await getCurrentUser();
   if (!monitorId.safeParse(id).success || typeof paused !== "boolean") return;
 
-  await db
+  const [row] = await db
     .update(monitors)
     .set({ isPaused: paused })
-    .where(and(eq(monitors.id, id), eq(monitors.userId, user.id)));
+    .where(and(eq(monitors.id, id), eq(monitors.userId, user.id)))
+    .returning();
+  // scheduleMonitor removes the schedule when isPaused is true.
+  if (row) await syncScheduleSafely(() => scheduleMonitor(row));
   refresh();
 }

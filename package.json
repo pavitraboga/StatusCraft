@@ -13,19 +13,23 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "db:claim": "tsx --env-file=.env.local scripts/claim.ts",
-    "check:once": "tsx --env-file=.env.local scripts/check-once.ts"
+    "check:once": "tsx --env-file=.env.local scripts/check-once.ts",
+    "worker": "tsx --env-file=.env.local src/worker/index.ts"
   },
   "dependencies": {
     "@mantine/core": "^7.17.8",
     "@mantine/hooks": "^7.17.8",
     "@tabler/icons-react": "^3.58.0",
     "better-auth": "^1.7.30",
+    "bullmq": "^6.7.14",
     "drizzle-orm": "^0.45.4",
+    "ioredis": "^6.2.0",
     "next": "16.5.1",
     "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "undici": "^8.14.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
