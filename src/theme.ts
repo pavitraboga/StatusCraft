@@ -53,4 +53,6 @@ export const theme = createTheme({
   // Small radii: precise tool, not a bubbly consumer app.
   defaultRadius: "sm",
   radius: { xs: "4px", sm: "6px", md: "8px", lg: "10px", xl: "14px" },
+  // Note: dark-mode text on filled buttons is set in globals.css. Mantine
+  // picks button text color from the LIGHT shade, which is wrong in dark mode.
 });

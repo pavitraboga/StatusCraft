@@ -1,0 +1,95 @@
+/* Sign-in / sign-up: one quiet panel on the canvas. Same tokens as the dashboard. */
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.column {
+  width: 100%;
+  max-width: 380px;
+}
+
+.brand {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sc-ink-faint);
+}
+
+.title {
+  margin: 8px 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--sc-ink);
+  text-wrap: balance;
+}
+
+.lede {
+  margin-bottom: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sc-ink-soft);
+  text-wrap: pretty;
+}
+
+.panel {
+  padding: 20px;
+  background: var(--sc-panel);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--sc-rule);
+}
+
+/* Inputs are inset: slightly darker than the panel they sit on. */
+.input {
+  background: var(--sc-canvas);
+  border-color: var(--sc-rule-strong);
+}
+
+.input:focus {
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sc-ink-soft);
+}
+
+.error {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sc-signal-down);
+  background: var(--sc-alarm-wash);
+  border-radius: 6px;
+  box-shadow: inset 2px 0 0 var(--sc-signal-down);
+}
+
+.switch {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--sc-ink-soft);
+  text-align: center;
+}
+
+.switch a {
+  font-weight: 500;
+  color: var(--sc-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--sc-rule-strong);
+  text-underline-offset: 3px;
+}
+
+.switch a:hover {
+  text-decoration-color: currentColor;
+}

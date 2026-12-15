@@ -1,6 +1,9 @@
-import { asc, sql } from "drizzle-orm";
+import "server-only";
+
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { checks, monitors } from "@/db/schema";
+import { getCurrentUser } from "@/lib/session";
 import {
   HISTORY_DAYS,
   LATENCY_POINTS,
@@ -16,10 +19,23 @@ import {
 // 500 monitors that would be 2,500 round-trips to the database.)
 // Returns `asOf` too: the moment the data was read. Components use it for
 // "12s ago" labels instead of calling Date.now() while rendering.
+//
+// SECURITY: these functions take NO user id argument. They ask the Data
+// Access Layer who's signed in, so no caller can ever request another
+// user's monitors by passing a different id.
 export async function getDashboardMonitors(): Promise<{ monitors: MonitorView[]; asOf: number }> {
+  const { id: userId } = await getCurrentUser();
+
+  // "This user's monitor ids", reused as a filter in the check queries below.
+  const mine = sql`(select id from ${monitors} where user_id = ${userId})`;
+
   // Promise.all sends all 5 queries at once instead of waiting for each.
   const [monitorRows, latestRows, recentRows, dailyRows, uptimeRows] = await Promise.all([
-    db.select().from(monitors).orderBy(asc(monitors.createdAt)),
+    db
+      .select()
+      .from(monitors)
+      .where(eq(monitors.userId, userId))
+      .orderBy(asc(monitors.createdAt)),
 
     // The newest check per monitor. LATERAL = "run this subquery once per
     // monitor row". Each run is a single index lookup on
@@ -40,6 +56,7 @@ export async function getDashboardMonitors(): Promise<{ monitors: MonitorView[];
         order by checked_at desc
         limit 1
       ) c
+      where m.user_id = ${userId}
     `),
 
     // The last N checks per monitor, for the trace. Same LATERAL trick.
@@ -53,6 +70,7 @@ export async function getDashboardMonitors(): Promise<{ monitors: MonitorView[];
         order by checked_at desc
         limit ${LATENCY_POINTS}
       ) c
+      where m.user_id = ${userId}
       order by m.id, c.checked_at asc
     `),
 
@@ -64,6 +82,7 @@ export async function getDashboardMonitors(): Promise<{ monitors: MonitorView[];
              bool_or(result = 'degraded') as any_degraded
       from ${checks}
       where checked_at >= now() - make_interval(days => ${HISTORY_DAYS})
+        and monitor_id in ${mine}
       group by 1, 2
     `),
 
@@ -73,6 +92,7 @@ export async function getDashboardMonitors(): Promise<{ monitors: MonitorView[];
              100.0 * count(*) filter (where result <> 'down') / count(*) as uptime
       from ${checks}
       where checked_at >= now() - interval '30 days'
+        and monitor_id in ${mine}
       group by monitor_id
     `),
   ]);
@@ -131,6 +151,7 @@ function lastNDays(n: number): string[] {
 // For the sidebar: when did ANY check last run? Tells us if a checker is alive.
 // (Newest check of each monitor via the index, then the max of those.)
 export async function getLastCheckTime(): Promise<{ last: Date | null; asOf: number }> {
+  const { id: userId } = await getCurrentUser();
   const [row] = await db.execute<{ at: Date | null }>(sql`
     select max(c.checked_at) as at
     from ${monitors} m
@@ -140,6 +161,7 @@ export async function getLastCheckTime(): Promise<{ last: Date | null; asOf: num
       order by checked_at desc
       limit 1
     ) c
+    where m.user_id = ${userId}
   `);
   return { last: row?.at ? new Date(row.at) : null, asOf: Date.now() };
 }

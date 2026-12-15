@@ -1,4 +1,4 @@
-import { Button, Center, Stack, Text, Title } from "@mantine/core";
+import { Button, Center, Group, Stack, Text, Title } from "@mantine/core";
 import { Wordmark } from "@/components/Wordmark";
 
 // Placeholder landing page. We'll design a proper marketing page later.
@@ -15,9 +15,14 @@ export default function Home() {
           the moment something breaks, and gives you a public status page.
         </Text>
         {/* component="a" renders the Button as a link. */}
-        <Button component="a" href="/dashboard" size="md">
-          Open dashboard
-        </Button>
+        <Group gap="sm">
+          <Button component="a" href="/signup" size="md">
+            Create account
+          </Button>
+          <Button component="a" href="/dashboard" size="md" variant="default">
+            Sign in
+          </Button>
+        </Group>
       </Stack>
     </Center>
   );
