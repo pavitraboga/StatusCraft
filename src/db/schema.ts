@@ -11,6 +11,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { user } from "./auth-schema";
+
+// Re-export so drizzle-kit and Better Auth see every table through this file.
+export * from "./auth-schema";
 
 // This file IS the database design. drizzle-kit reads it and generates SQL
 // migrations (in /drizzle). TypeScript types for every row come from here too.
@@ -24,27 +28,42 @@ export const checkResult = pgEnum("check_result", ["up", "degraded", "down"]);
 
 // ---------------------------------------------------------------------------
 // monitors: WHAT to check. One row per website/API endpoint.
-// (A userId column arrives in milestone 3, when we add accounts.)
 // ---------------------------------------------------------------------------
-export const monitors = pgTable("monitors", {
-  // UUIDs instead of 1,2,3: they're unguessable in URLs (/monitors/<id>)
-  // and can be generated anywhere without asking the database.
-  id: uuid().primaryKey().defaultRandom(),
-  name: text().notNull(),
-  url: text().notNull(),
-  method: text().notNull().default("GET"),
-  intervalSeconds: integer().notNull().default(60),
-  timeoutMs: integer().notNull().default(10_000),
-  // Answered, but slower than this = "degraded" instead of "up".
-  degradedThresholdMs: integer().notNull().default(1_500),
-  isPaused: boolean().notNull().default(false),
-  // Always store timestamps WITH time zone. Postgres keeps them in UTC.
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp({ withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+export const monitors = pgTable(
+  "monitors",
+  {
+    // UUIDs instead of 1,2,3: they're unguessable in URLs (/monitors/<id>)
+    // and can be generated anywhere without asking the database.
+    id: uuid().primaryKey().defaultRandom(),
+    // The owner. Deleting a user deletes their monitors (and, through the
+    // cascade on checks/incidents, everything under them).
+    //
+    // Added with the "expand -> backfill -> contract" pattern, because
+    // monitors created before accounts existed had no owner:
+    //   1. expand:   add the column as nullable    (migration 0001)
+    //   2. backfill: give old rows an owner         (npm run db:claim)
+    //   3. contract: make it NOT NULL               (migration 0002)
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    url: text().notNull(),
+    method: text().notNull().default("GET"),
+    intervalSeconds: integer().notNull().default(60),
+    timeoutMs: integer().notNull().default(10_000),
+    // Answered, but slower than this = "degraded" instead of "up".
+    degradedThresholdMs: integer().notNull().default(1_500),
+    isPaused: boolean().notNull().default(false),
+    // Always store timestamps WITH time zone. Postgres keeps them in UTC.
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  // Every dashboard query is "monitors WHERE user_id = me".
+  (t) => [index("monitors_user_id_idx").on(t.userId)],
+);
 
 // ---------------------------------------------------------------------------
 // checks: WHAT HAPPENED each time we pinged a monitor.

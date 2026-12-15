@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Fragment, Suspense } from "react";
 
+import { ButtonLink } from "@/components/ButtonLink";
 import { StatusDot } from "@/components/StatusDot";
 import { Trace } from "@/components/Trace";
 import { UptimeBar } from "@/components/UptimeBar";
@@ -43,8 +44,11 @@ async function Overview() {
         <div className={classes.eyebrow}>Overview</div>
         <h1 className={classes.headline}>No monitors yet</h1>
         <p className={classes.summary}>
-          Add your first monitor, or run <code>npm run db:seed</code> to load the starter set.
+          Add a website or API endpoint, and StatusCraft starts checking it.
         </p>
+        <ButtonLink href="/dashboard/monitors/new" mt="lg">
+          Add your first monitor
+        </ButtonLink>
       </header>
     );
   }

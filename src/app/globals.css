@@ -73,6 +73,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* In dark mode the primary button is bright phosphor green, so it needs dark
+   text. Mantine computes button text color once, from the light-mode shade
+   (dark green, where white is right), and sets it as an inline CSS variable.
+   Inline styles beat stylesheets, hence !important.
+   ("filled" is the default variant, and Mantine omits data-variant for it.) */
+:root[data-mantine-color-scheme="dark"] .mantine-Button-root:is(:not([data-variant]), [data-variant="filled"]) {
+  --button-color: var(--sc-canvas) !important;
+}
+
+/* Visually hidden but still read by screen readers (e.g. an "Actions" column header). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Tooltips read like instrument readouts */
 .mantine-Tooltip-tooltip {
   font-family: var(--mantine-font-family-monospace);

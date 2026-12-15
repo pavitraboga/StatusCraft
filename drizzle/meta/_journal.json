@@ -8,6 +8,20 @@
       "when": 1797270040281,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797272173732,
+      "tag": "0001_auth_and_owners",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797339085286,
+      "tag": "0002_monitors_owner_required",
+      "breakpoints": true
     }
   ]
 }

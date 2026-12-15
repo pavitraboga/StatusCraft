@@ -1,6 +1,30 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { checks, incidents, type MonitorRow } from "@/db/schema";
+import { isBlockedHost, isPrivateAddress } from "@/lib/net-safety";
+
+// Look up the address(es) behind the hostname and refuse private ones.
+// The form already rejects obviously-internal URLs, but DNS can change at any
+// time: "my-site.example" could point to 127.0.0.1 tomorrow. So re-check on
+// every probe. (A determined attacker can still race DNS between this lookup
+// and fetch's own lookup, called "DNS rebinding". Fully closing that needs a
+// custom HTTP agent that connects to the exact IP we checked. Noted for later.)
+async function assertPublicTarget(url: string): Promise<string | null> {
+  const { hostname } = new URL(url);
+  if (isBlockedHost(hostname)) return "Blocked: private or internal address";
+  if (isIP(hostname.replace(/^\[|\]$/g, ""))) return null; // already checked above
+  try {
+    const addresses = await lookup(hostname, { all: true });
+    if (addresses.some((a) => isPrivateAddress(a.address))) {
+      return "Blocked: hostname resolves to a private address";
+    }
+    return null;
+  } catch {
+    return `DNS lookup failed for ${hostname}`;
+  }
+}
 
 export interface CheckOutcome {
   result: "up" | "degraded" | "down";
@@ -11,11 +35,19 @@ export interface CheckOutcome {
 
 // Ping one URL and classify the answer. Pure network logic, no database.
 export async function probe(monitor: MonitorRow): Promise<CheckOutcome> {
+  const blocked = await assertPublicTarget(monitor.url);
+  if (blocked) {
+    return { result: "down", statusCode: null, responseTimeMs: null, error: blocked };
+  }
+
   const started = performance.now();
   try {
     const res = await fetch(monitor.url, {
       method: monitor.method,
-      redirect: "follow",
+      // "manual", not "follow": a public URL could redirect to
+      // http://169.254.169.254/ and bypass the address check above.
+      // A 3xx answer still proves the site is up, so we count it as success.
+      redirect: "manual",
       // Give up after timeoutMs. Without this, a hanging server would
       // block the check forever.
       signal: AbortSignal.timeout(monitor.timeoutMs),
@@ -26,7 +58,8 @@ export async function probe(monitor: MonitorRow): Promise<CheckOutcome> {
     // We only care about the status and timing, so don't download the body.
     await res.body?.cancel();
 
-    if (!res.ok) {
+    // 2xx = OK, 3xx = redirect (site answered). 4xx/5xx = something's wrong.
+    if (res.status >= 400) {
       return { result: "down", statusCode: res.status, responseTimeMs, error: `HTTP ${res.status}` };
     }
     const slow = responseTimeMs > monitor.degradedThresholdMs;

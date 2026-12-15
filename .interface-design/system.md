@@ -49,6 +49,16 @@ on-call engineer asking "is anything broken, and what?" Answer that first.
 - **Uptime tape**: 20px tall, 2px gap, 1px radius; healthy days at 0.42 opacity, bad days full strength.
 - **Status dot**: 8px (12px lg); only `down` pulses (1.6s, respects reduced motion).
 - **Nav link**: 34px h · 10px pad · 6px radius · 14px/500 soft; active = raised bg + inset rule ring.
+- **Primary button (dark mode)**: phosphor fill with `--sc-canvas` text (override in globals.css;
+  Mantine's autoContrast judges the light shade only).
+- **Form panel** (`MonitorForm`): max 640px, panel ring, sections 20px pad divided by rules, each
+  with a mono section label; units as mono `rightSection` (never `suffix`, which pollutes FormData);
+  footer right-aligned: Cancel (default) + primary submit.
+- **Page head** (sections like Monitors): mono eyebrow (e.g. "3 of 20 used") → 22px title; primary
+  action right-aligned.
+- **Row actions**: `...` ActionIcon (subtle, 32px) → Menu; destructive item red, opens a confirm Modal.
+- **Auth screens**: 380px column, wordmark → mono eyebrow → 22px title → lede → panel (20px pad,
+  10px radius, ring). Inputs inset: `--sc-canvas` fill on the panel. Errors: alarm wash + 2px red edge.
 
 ## Motion
 - Hover transitions 120ms `--sc-ease-out` (cubic-bezier(0.23, 1, 0.32, 1)), color/opacity only.

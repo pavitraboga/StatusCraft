@@ -27,25 +27,64 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Wordmark } from "./Wordmark";
 import classes from "./DashboardShell.module.css";
 
 const navItems = [
   { label: "Overview", href: "/dashboard", icon: IconLayoutDashboard },
-  { label: "Monitors", href: "/dashboard/monitors", icon: IconActivityHeartbeat, soon: true },
+  { label: "Monitors", href: "/dashboard/monitors", icon: IconActivityHeartbeat },
   { label: "Incidents", href: "/dashboard/incidents", icon: IconAlertTriangle, soon: true },
   { label: "Status pages", href: "/dashboard/status-pages", icon: IconWorld, soon: true },
   { label: "Settings", href: "/dashboard/settings", icon: IconSettings, soon: true },
 ];
 
+function CurrentNavLinks({ onNavigate }: { onNavigate: () => void }) {
+  return <NavLinks pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigate: () => void }) {
+  return navItems.map((item) => {
+    // Overview is active only on exactly /dashboard; sections like
+    // Monitors stay active on their sub-pages (/dashboard/monitors/new).
+    const active =
+      pathname !== null &&
+      (item.href === "/dashboard"
+        ? pathname === item.href
+        : pathname === item.href || pathname.startsWith(`${item.href}/`));
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={classes.link}
+        data-active={active || undefined}
+        aria-current={active ? "page" : undefined}
+        aria-disabled={item.soon || undefined}
+        tabIndex={item.soon ? -1 : undefined}
+        onClick={onNavigate}
+      >
+        <item.icon size={17} stroke={1.75} />
+        {item.label}
+        {item.soon && <span className={classes.soon}>soon</span>}
+      </Link>
+    );
+  });
+}
+
 // `footer` is rendered by the SERVER (it reads the database) and passed in
 // as a prop. Client Components can't query the database themselves, but
 // they can display server-rendered pieces they receive like this.
-export function DashboardShell({ children, footer }: { children: ReactNode; footer: ReactNode }) {
+export function DashboardShell({
+  children,
+  footer,
+  userMenu,
+}: {
+  children: ReactNode;
+  footer: ReactNode;
+  userMenu: ReactNode;
+}) {
   const [mobileOpened, { toggle, close }] = useDisclosure();
-  const pathname = usePathname();
   const { toggleColorScheme } = useMantineColorScheme();
 
   return (
@@ -95,9 +134,15 @@ export function DashboardShell({ children, footer }: { children: ReactNode; foot
                 <IconMoon size={18} stroke={1.75} />
               </Box>
             </ActionIcon>
-            <Button leftSection={<IconPlus size={15} stroke={2} />} visibleFrom="xs">
+            <Button
+              component={Link}
+              href="/dashboard/monitors/new"
+              leftSection={<IconPlus size={15} stroke={2} />}
+              visibleFrom="xs"
+            >
               New monitor
             </Button>
+            {userMenu}
           </Group>
         </Group>
       </AppShell.Header>
@@ -110,25 +155,12 @@ export function DashboardShell({ children, footer }: { children: ReactNode; foot
 
         <AppShell.Section grow component="nav" aria-label="Main">
           <div className={classes.sectionLabel}>Workspace</div>
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={classes.link}
-                data-active={active || undefined}
-                aria-current={active ? "page" : undefined}
-                aria-disabled={item.soon || undefined}
-                tabIndex={item.soon ? -1 : undefined}
-                onClick={close}
-              >
-                <item.icon size={17} stroke={1.75} />
-                {item.label}
-                {item.soon && <span className={classes.soon}>soon</span>}
-              </Link>
-            );
-          })}
+          {/* The current URL is request data on dynamic routes like
+              /monitors/[id]/edit, so reading it must sit in <Suspense>.
+              The fallback is the same links, just with nothing highlighted. */}
+          <Suspense fallback={<NavLinks pathname={null} onNavigate={close} />}>
+            <CurrentNavLinks onNavigate={close} />
+          </Suspense>
         </AppShell.Section>
 
         <AppShell.Section className={classes.footer}>{footer}</AppShell.Section>
