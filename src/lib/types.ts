@@ -3,7 +3,15 @@
 
 // "pending" = the monitor exists but hasn't been checked yet.
 export type MonitorStatus = "up" | "degraded" | "down" | "paused" | "pending";
-export type DayStatus = "up" | "degraded" | "down" | "nodata";
+export const STATE_LABEL: Record<MonitorStatus, string> = {
+  down: "Down",
+  degraded: "Degraded",
+  up: "Operational",
+  paused: "Paused",
+  pending: "Pending",
+};
+
+export type DayStatus ="up" | "degraded" | "down" | "nodata";
 
 export interface MonitorView {
   id: string;

@@ -1,0 +1,278 @@
+.figure {
+  margin: 0;
+}
+
+/* Everything the pointer can hover: plot + status strip. */
+.stage {
+  position: relative;
+  outline: none;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.stage:focus-visible {
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+.plot {
+  position: relative;
+  height: 200px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--sc-graticule);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The one dashed line: it IS a threshold, not a gridline. */
+.threshold {
+  stroke: var(--sc-signal-warn);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.line,
+.flat {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke: var(--sc-signal-up);
+}
+
+.flat {
+  stroke: var(--sc-signal-down);
+  stroke-width: 2.25;
+}
+
+/* Axis text: engraved-panel mono, recessive. */
+.yLabel,
+.thresholdLabel,
+.xAxis span {
+  position: absolute;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--sc-ink-faint);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.yLabel {
+  left: 0;
+  transform: translateY(calc(-100% - 4px));
+}
+
+/* Left side: the newest data is always on the right, where it would collide. */
+.thresholdLabel {
+  left: 56px;
+  transform: translateY(calc(-100% - 4px));
+  color: var(--sc-ink-soft);
+}
+
+.beam {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--sc-signal-up);
+  box-shadow: 0 0 0 3px var(--sc-panel);
+  pointer-events: none;
+}
+
+.beam[data-down] {
+  background: var(--sc-signal-down);
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: -18px; /* reach down through the status strip */
+  width: 1px;
+  background: var(--sc-rule-strong);
+  pointer-events: none;
+}
+
+/* ---------- Status strip ---------- */
+
+.strip {
+  display: flex;
+  gap: 1px;
+  height: 10px;
+  margin-top: 8px;
+}
+
+.strip[data-dense] {
+  gap: 0;
+}
+
+.cell {
+  flex: 1;
+  min-width: 1px;
+  border-radius: 1px;
+  background: var(--sc-signal-up);
+  opacity: 0.32;
+}
+
+.cell[data-status="degraded"] {
+  background: var(--sc-signal-warn);
+  opacity: 1;
+}
+.cell[data-status="down"] {
+  background: var(--sc-signal-down);
+  opacity: 1;
+}
+.cell[data-status="nodata"] {
+  background: var(--sc-tape-empty);
+  opacity: 1;
+}
+.cell[data-active] {
+  opacity: 1;
+}
+
+/* ---------- x axis ---------- */
+
+.xAxis {
+  position: relative;
+  height: 24px;
+}
+
+.xAxis span {
+  top: 10px;
+  transform: translateX(-50%);
+}
+
+/* ---------- Tooltip ---------- */
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  min-width: 148px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--sc-panel-raised);
+  box-shadow: 0 0 0 1px var(--sc-rule-strong);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.tooltip[data-side="right"] {
+  transform: translateX(12px);
+}
+.tooltip[data-side="left"] {
+  transform: translateX(calc(-100% - 12px));
+}
+
+.tipTime {
+  margin-bottom: 6px;
+  color: var(--sc-ink-soft);
+}
+
+.tipRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tipRow + .tipRow {
+  margin-top: 2px;
+}
+
+/* Values lead (bright), labels follow (faint). */
+.tipValue {
+  order: 2;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--sc-ink);
+}
+
+.tipValue[data-tone="warn"] {
+  color: var(--sc-signal-warn);
+}
+.tipValue[data-tone="down"] {
+  color: var(--sc-signal-down);
+}
+
+.tipLabel {
+  order: 1;
+  color: var(--sc-ink-faint);
+}
+
+.tipMuted {
+  color: var(--sc-ink-faint);
+}
+
+/* ---------- Table view ---------- */
+
+.tableToggle summary {
+  width: fit-content;
+  margin-top: 4px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sc-ink-faint);
+  cursor: pointer;
+}
+
+.tableToggle summary:hover {
+  color: var(--sc-ink-soft);
+}
+
+.tableWrap {
+  max-height: 320px;
+  margin-top: 12px;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  padding: 6px 12px;
+  text-align: right;
+  font-weight: 500;
+  color: var(--sc-ink-faint);
+  background: var(--sc-panel);
+  border-bottom: 1px solid var(--sc-rule);
+}
+
+.table td {
+  padding: 5px 12px;
+  text-align: right;
+  color: var(--sc-ink-soft);
+  border-top: 1px solid var(--sc-rule);
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}

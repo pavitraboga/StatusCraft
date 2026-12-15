@@ -21,10 +21,13 @@ export function MonitorActions({
   id,
   name,
   paused,
+  onOwnPage = false,
 }: {
   id: string;
   name: string;
   paused: boolean;
+  /** On the monitor's own page: hide "Edit" (there's a button) and leave after deleting. */
+  onOwnPage?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [confirmOpen, confirm] = useDisclosure(false);
@@ -44,13 +47,15 @@ export function MonitorActions({
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Item
-            component={Link}
-            href={`/dashboard/monitors/${id}/edit`}
-            leftSection={<IconPencil size={16} stroke={1.75} />}
-          >
-            Edit
-          </Menu.Item>
+          {!onOwnPage && (
+            <Menu.Item
+              component={Link}
+              href={`/dashboard/monitors/${id}/edit`}
+              leftSection={<IconPencil size={16} stroke={1.75} />}
+            >
+              Edit
+            </Menu.Item>
+          )}
           <Menu.Item
             leftSection={
               paused ? (
@@ -88,7 +93,7 @@ export function MonitorActions({
             loading={isPending}
             onClick={() =>
               startTransition(async () => {
-                await deleteMonitor(id);
+                await deleteMonitor(id, onOwnPage);
                 confirm.close();
               })
             }

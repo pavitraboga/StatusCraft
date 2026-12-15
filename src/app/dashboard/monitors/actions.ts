@@ -150,7 +150,10 @@ export async function updateMonitor(
   redirect("/dashboard/monitors");
 }
 
-export async function deleteMonitor(id: string): Promise<void> {
+// goToList: true when deleting from the monitor's own page, which won't
+// exist afterwards. (A fixed destination, never a URL from the browser,
+// so this can't be abused as an open redirect.)
+export async function deleteMonitor(id: string, goToList = false): Promise<void> {
   const user = await getCurrentUser();
   if (!monitorId.safeParse(id).success) return;
 
@@ -161,6 +164,7 @@ export async function deleteMonitor(id: string): Promise<void> {
     .returning({ id: monitors.id });
   // Only touch Redis if a row was actually ours and got deleted.
   if (deleted.length > 0) await syncScheduleSafely(() => unscheduleMonitor(id));
+  if (goToList === true) redirect("/dashboard/monitors");
   refresh(); // re-render the current page so the row disappears
 }
 

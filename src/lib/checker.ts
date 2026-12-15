@@ -138,14 +138,17 @@ export async function runCheck(monitor: MonitorRow): Promise<CheckOutcome> {
       .from(incidents)
       .where(and(eq(incidents.monitorId, monitor.id), isNull(incidents.resolvedAt)));
 
-    if (outcome.result !== "up" && !open) {
+    // An incident is an OUTAGE: only "down" opens one. A slow ("degraded")
+    // response is still an answer, so it shows on the chart but doesn't
+    // count as an incident, and it closes an open one.
+    if (outcome.result === "down" && !open) {
       // onConflictDoNothing: if another worker opened one a moment ago, the
       // partial unique index rejects ours and we simply skip it.
       await tx
         .insert(incidents)
         .values({ monitorId: monitor.id, cause: outcome.error ?? outcome.result })
         .onConflictDoNothing();
-    } else if (outcome.result === "up" && open) {
+    } else if (outcome.result !== "down" && open) {
       await tx.update(incidents).set({ resolvedAt: new Date() }).where(eq(incidents.id, open.id));
     }
   });

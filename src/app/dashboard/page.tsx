@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Fragment, Suspense } from "react";
 
@@ -7,7 +8,8 @@ import { Trace } from "@/components/Trace";
 import { UptimeBar } from "@/components/UptimeBar";
 import { formatAgo, median } from "@/lib/format";
 import { getDashboardMonitors } from "@/lib/queries/dashboard";
-import { HISTORY_DAYS, type MonitorStatus, type MonitorView } from "@/lib/types";
+import { HISTORY_DAYS, STATE_LABEL, type MonitorStatus, type MonitorView } from "@/lib/types";
+import list from "./monitors/monitors.module.css";
 import classes from "./page.module.css";
 
 // The page itself is instant: it renders a skeleton immediately, and the
@@ -23,14 +25,6 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-const STATE_LABEL: Record<MonitorStatus, string> = {
-  down: "Down",
-  degraded: "Degraded",
-  up: "Operational",
-  paused: "Paused",
-  pending: "Pending",
-};
 
 const SLOW_MS = 800;
 
@@ -105,7 +99,7 @@ async function Overview() {
         <p className={classes.summary}>
           {problems.length === 0
             ? checked.length === 0
-              ? "Run npm run check:once to check every monitor now."
+              ? "Start the checker with npm run worker, and results appear within a minute."
               : `${checked.length} monitor${checked.length > 1 ? "s" : ""} responding normally.`
             : problems.map((m, i) => (
                 <Fragment key={m.id}>
@@ -126,7 +120,7 @@ async function Overview() {
           <small>/ {active.length}</small>
         </Readout>
         <Readout
-          label="Open incidents"
+          label="Needs attention"
           meta={`${down.length} down · ${degraded.length} degraded`}
           tone={problems.length ? "down" : undefined}
         >
@@ -213,7 +207,9 @@ function MonitorRow({ m, now }: { m: MonitorView; now: number }) {
         <div className={classes.monitor}>
           <StatusDot status={m.status} />
           <div>
-            <div className={classes.name}>{m.name}</div>
+            <Link href={`/dashboard/monitors/${m.id}`} className={list.nameLink}>
+              <span className={classes.name}>{m.name}</span>
+            </Link>
             <div className={classes.url}>{m.url}</div>
           </div>
         </div>

@@ -60,6 +60,30 @@ on-call engineer asking "is anything broken, and what?" Answer that first.
 - **Auth screens**: 380px column, wordmark → mono eyebrow → 22px title → lede → panel (20px pad,
   10px radius, ring). Inputs inset: `--sc-canvas` fill on the panel. Errors: alarm wash + 2px red edge.
 
+## Monitor page (`/dashboard/monitors/[id]`)
+Focal pattern: breadcrumb eyebrow (`Monitors / <url>`, url keeps its case) → status dot (lg) +
+name → state sentence (state word in status color, `<strong>`) → mono meta line (checked ·
+interval · threshold · timeout). Edit (default button) + `...` menu right-aligned.
+Then ONE filter row (range picker) scoping everything below: readouts → Response time →
+Incidents → Latest checks. Sections 40px apart, each with title + mono meta on the right.
+
+- **Range picker**: links (`?range=24h|7d|30d`, the URL is the state), segmented look:
+  inset `--sc-canvas` track, 3px pad, 8px radius; options mono 12px/500, 48px min;
+  selected = `--sc-panel-raised` + strong ring.
+- **Response chart** (`ResponseChart`): the big Trace. 200px plot in a panel (20px pad).
+  SVG stretched with `preserveAspectRatio="none"` + `vector-effect: non-scaling-stroke`;
+  all text in HTML on top. Avg per bucket in phosphor 1.75px; no-answer buckets flatline
+  red at the floor (2.25px); empty buckets are gaps. Graticule gridlines, y labels mono 11
+  sitting on their lines at the left. The slow threshold is the ONLY dashed line (amber 50%),
+  labelled on the left (new data lives on the right). Beam dot 7px with a panel-color ring.
+  Status strip under it: 10px, worst result per bucket (healthy 0.32 opacity, slow/down
+  full), 1px gaps, joined when > 120 cells. x labels on round local times (4h / midnight /
+  every 5th day). Crosshair + tooltip (values lead bright, labels follow faint), arrow keys
+  work, "View as table" disclosure holds the same numbers.
+- **Times**: `<LocalTime>` renders UTC on the server, the viewer's timezone after hydration
+  (`useHydrated`), so HTML always matches.
+- **Incidents** = outages only (down). Slow responses show on the chart, not as incidents.
+
 ## Motion
 - Hover transitions 120ms `--sc-ease-out` (cubic-bezier(0.23, 1, 0.32, 1)), color/opacity only.
 - Motion is reserved for alarms.

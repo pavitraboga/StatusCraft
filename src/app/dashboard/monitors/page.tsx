@@ -8,20 +8,12 @@ import { MonitorActions } from "@/components/MonitorActions";
 import { StatusDot } from "@/components/StatusDot";
 import { formatAgo } from "@/lib/format";
 import { getDashboardMonitors } from "@/lib/queries/dashboard";
-import type { MonitorStatus } from "@/lib/types";
+import { STATE_LABEL } from "@/lib/types";
 import { MAX_MONITORS_PER_USER } from "@/lib/validation/monitor-options";
 import board from "../page.module.css"; // reuse the Overview's table styles
 import classes from "./monitors.module.css";
 
 export const metadata = { title: "Monitors · StatusCraft" };
-
-const STATE_LABEL: Record<MonitorStatus, string> = {
-  down: "Down",
-  degraded: "Degraded",
-  up: "Operational",
-  paused: "Paused",
-  pending: "Pending",
-};
 
 function formatInterval(seconds: number) {
   return seconds < 60 ? `every ${seconds}s` : `every ${seconds / 60}m`;
@@ -97,7 +89,7 @@ async function MonitorList() {
                       <StatusDot status={m.status} />
                       <div>
                         <Link
-                          href={`/dashboard/monitors/${m.id}/edit`}
+                          href={`/dashboard/monitors/${m.id}`}
                           className={classes.nameLink}
                         >
                           <span className={board.name}>{m.name}</span>

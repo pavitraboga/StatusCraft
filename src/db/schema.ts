@@ -94,8 +94,9 @@ export const checks = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// incidents: a period during which a monitor was down or degraded.
-// Opened on the first bad check, resolved on the first good one after it.
+// incidents: a period during which a monitor was DOWN (an outage).
+// Opened on the first down check, resolved on the first answer after it.
+// Slow ("degraded") checks don't open incidents; the chart shows those.
 // ---------------------------------------------------------------------------
 export const incidents = pgTable(
   "incidents",
