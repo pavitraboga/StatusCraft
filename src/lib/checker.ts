@@ -21,8 +21,11 @@ async function assertPublicTarget(url: string): Promise<string | null> {
       return "Blocked: hostname resolves to a private address";
     }
     return null;
-  } catch {
-    return `DNS lookup failed for ${hostname}`;
+  } catch (err) {
+    // ENOTFOUND = the name doesn't exist; EAI_AGAIN / ETIMEOUT = DNS server
+    // didn't answer in time (often your own network, not the site).
+    const code = (err as { code?: string }).code ?? "unknown error";
+    return `DNS lookup failed for ${hostname} (${code})`;
   }
 }
 
