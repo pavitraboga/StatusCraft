@@ -84,6 +84,46 @@ Incidents → Latest checks. Sections 40px apart, each with title + mono meta on
   (`useHydrated`), so HTML always matches.
 - **Incidents** = outages only (down). Slow responses show on the chart, not as incidents.
 
+## Public status page (`/s/[slug]`)
+Reader: an END USER of the customer's product, not an engineer. Plain words, no jargon,
+no URLs or error text (they can leak internals). Same tokens and type; no app chrome.
+- One 760px column, 56px top pad (32px mobile). Title 28/600 → description 15px soft.
+- **Banner** (focal): panel, 20px 24px pad, 3px inset left edge in the overall status color,
+  alarm/warn wash layered over the panel (`linear-gradient(wash, wash), panel`) when not up.
+  Status dot lg + 22px/600 text ("All systems operational", "Partial outage", ...);
+  "Updated 8s ago" mono 11 faint on the right.
+- **Service rows**: name 15/500 + state word right (green/amber/red; faint for not
+  monitored), uptime tape (90 days; last 30 on mobile, oldest marks hidden by CSS),
+  foot row mono 11: "90 days ago · 99.95% over 90 days · Today".
+- **Past incidents**: list rows, open ones with alarm wash + 3px red edge; times via LocalTime.
+- Footer: "Powered by" + Wordmark, 12px faint, 0.8 opacity.
+
+## Status page form
+Reuses the monitor form panel. Address input has a mono `/s/` leftSection; slug follows the
+title until edited by hand. Monitor checklist = inset well (`--sc-canvas`, strong ring),
+48px rows: checkbox + name 14/500 + url mono 12 faint, rows divided by rules.
+
 ## Motion
 - Hover transitions 120ms `--sc-ease-out` (cubic-bezier(0.23, 1, 0.32, 1)), color/opacity only.
 - Motion is reserved for alarms.
+
+## Alerts page (`/dashboard/alerts`)
+Page head (eyebrow "Settings" → 22px title → lede), then the form panel, then "Recent alerts".
+
+- **Settings panel**: the Form panel pattern. Sections = channels (Email, Webhook), each ending in
+  a small `default` xs "Send test …" button (`formAction` inside the same form) with an inline
+  result (13px; amber when refused, soft when queued). Footer: mono "Saved" in phosphor on the
+  left, primary save on the right.
+- **Email switch**: label 14/500 with the address in mono 13; description 13 faint.
+- **Secrets**: masked `PasswordInput` (mono) + Copy (default) + Rotate (subtle gray), one row.
+  Explanatory hint 12px faint, header names in mono 11.
+- **Delivery history**: board table. Alert = `state` label (down red / recovered green / test
+  neutral) + monitor name; Sent to = mono, channel word faint at 58px min; Result = Sent (soft) /
+  Retrying (amber) / Failed (red, row gets alarm wash + edge) with the error in mono 12 faint below.
+  Never show a full webhook URL (it's a credential): host only.
+- **Live while pending**: `AutoRefresh` re-fetches every 3s while any row is pending (cap ~2 min).
+
+## Alert email
+Table layout, inline styles. 520px white card, 3px left edge in status color, mono 11 label
+(DOWN / RECOVERED / TEST), 20px name, one-sentence lede, label/value facts (values mono), one dark
+"Open in StatusCraft" button. Footer 12px gray with the settings link. Every value HTML-escaped.

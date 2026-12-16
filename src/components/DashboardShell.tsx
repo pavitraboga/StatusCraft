@@ -17,6 +17,7 @@ import { useDisclosure } from "@mantine/hooks";
 import {
   IconActivityHeartbeat,
   IconAlertTriangle,
+  IconBell,
   IconLayoutDashboard,
   IconMoon,
   IconPlus,
@@ -36,7 +37,8 @@ const navItems = [
   { label: "Overview", href: "/dashboard", icon: IconLayoutDashboard },
   { label: "Monitors", href: "/dashboard/monitors", icon: IconActivityHeartbeat },
   { label: "Incidents", href: "/dashboard/incidents", icon: IconAlertTriangle, soon: true },
-  { label: "Status pages", href: "/dashboard/status-pages", icon: IconWorld, soon: true },
+  { label: "Status pages", href: "/dashboard/status-pages", icon: IconWorld },
+  { label: "Alerts", href: "/dashboard/alerts", icon: IconBell },
   { label: "Settings", href: "/dashboard/settings", icon: IconSettings, soon: true },
 ];
 
@@ -62,6 +64,8 @@ function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigat
         aria-current={active ? "page" : undefined}
         aria-disabled={item.soon || undefined}
         tabIndex={item.soon ? -1 : undefined}
+        // Don't prefetch pages that don't exist yet (each was a 404 in the console).
+        prefetch={item.soon ? false : undefined}
         onClick={onNavigate}
       >
         <item.icon size={17} stroke={1.75} />

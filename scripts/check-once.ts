@@ -5,6 +5,7 @@
 import { eq } from "drizzle-orm";
 import { closeDb, db } from "@/db";
 import { monitors } from "@/db/schema";
+import { closeAlertsQueue } from "@/lib/alerts/queue";
 import { runCheck } from "@/lib/checker";
 
 async function main() {
@@ -28,4 +29,9 @@ main()
     console.error(err);
     process.exitCode = 1;
   })
-  .finally(closeDb);
+  // Close every connection, or Node never exits. (runCheck may have opened
+  // the alerts queue to hand over a "down" alert.)
+  .finally(async () => {
+    await closeAlertsQueue();
+    await closeDb();
+  });

@@ -1,0 +1,70 @@
+.address {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  color: var(--sc-ink);
+}
+
+.switchLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sc-ink);
+}
+
+.switchHint {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--sc-ink-faint);
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.secret {
+  margin-top: 16px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sc-ink-faint);
+  text-wrap: pretty;
+}
+
+.hint code {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  color: var(--sc-ink-soft);
+}
+
+.testRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.testMessage {
+  font-size: 13px;
+  color: var(--sc-signal-warn);
+}
+
+.testMessage[data-ok] {
+  color: var(--sc-ink-soft);
+}
+
+.saved {
+  align-self: center;
+  margin-right: auto;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  color: var(--sc-signal-up);
+}

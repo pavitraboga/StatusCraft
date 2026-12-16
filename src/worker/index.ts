@@ -13,6 +13,13 @@ import { eq } from "drizzle-orm";
 
 import { closeDb, db } from "@/db";
 import { monitors } from "@/db/schema";
+import { deliver } from "@/lib/alerts/deliver";
+import {
+  ALERTS_QUEUE,
+  closeAlertsQueue,
+  sweepDeliveries,
+  type AlertJob,
+} from "@/lib/alerts/queue";
 import { runCheck } from "@/lib/checker";
 import {
   CHECKS_QUEUE,
@@ -24,6 +31,7 @@ import {
 
 const CONCURRENCY = Number(process.env.WORKER_CONCURRENCY ?? 10);
 const RECONCILE_EVERY_MS = 5 * 60_000;
+const SWEEP_EVERY_MS = 60_000;
 const workerName = `${hostname()}:${process.pid}`;
 
 const time = () => new Date().toLocaleTimeString();
@@ -67,6 +75,48 @@ worker.on("failed", (job, err) => {
 });
 worker.on("error", (err) => console.error(`${time()}  worker error: ${err.message}`));
 
+// ---------------------------------------------------------------------------
+// A second Worker in the same process, for the "alerts" queue. Its own
+// concurrency, so 50 slow checks can't hold up a "site is down" email.
+// ---------------------------------------------------------------------------
+const alertWorker = new Worker<AlertJob>(
+  ALERTS_QUEUE,
+  async (job) => {
+    // attemptsMade = tries that already FAILED, so this is try number +1.
+    const finalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+    const r = await deliver(job.data.deliveryId, { finalAttempt });
+    if (r.status !== "missing") {
+      console.log(`${time()}  ALERT ${r.status.toUpperCase().padEnd(7)} ${r.channel.padEnd(8)} ${r.summary}`);
+    }
+    return r;
+  },
+  {
+    connection: { url: redisUrl(), maxRetriesPerRequest: null },
+    concurrency: 5,
+    name: workerName,
+  },
+);
+alertWorker.on("failed", (job, err) => {
+  const willRetry = job && job.attemptsMade < (job.opts.attempts ?? 1) && err.name !== "UnrecoverableError";
+  console.error(
+    `${time()}  ALERT FAILED  ${job?.data.deliveryId}: ${err.message}` +
+      (willRetry ? ` (try ${job.attemptsMade} of ${job.opts.attempts}, retrying)` : " (giving up)"),
+  );
+});
+alertWorker.on("error", (err) => console.error(`${time()}  alert worker error: ${err.message}`));
+
+async function sweep() {
+  try {
+    const r = await sweepDeliveries();
+    if (r.requeued || r.expired) {
+      console.log(`${time()}  alert sweep: ${r.requeued} re-queued, ${r.expired} expired`);
+    }
+  } catch (err) {
+    console.error(`${time()}  alert sweep failed:`, err);
+  }
+}
+const sweepTimer = setInterval(sweep, SWEEP_EVERY_MS);
+
 async function reconcile() {
   try {
     const r = await reconcileSchedules();
@@ -90,10 +140,12 @@ let shuttingDown = false;
 async function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log(`\n${signal} received, finishing in-flight checks...`);
+  console.log(`\n${signal} received, finishing in-flight checks and alerts...`);
   clearInterval(reconcileTimer);
-  await worker.close();
+  clearInterval(sweepTimer);
+  await Promise.all([worker.close(), alertWorker.close()]);
   await checksQueue().close();
+  await closeAlertsQueue(); // runCheck queues alerts through it
   await closeDb();
   console.log("Worker stopped cleanly.");
   process.exit(0);

@@ -1,0 +1,299 @@
+/* The public status page: one calm column, readable by anyone. */
+
+.shell {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 56px 24px 40px;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .shell {
+    padding: 32px 16px 32px;
+  }
+}
+
+.head {
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--sc-ink);
+  text-wrap: balance;
+}
+
+.description {
+  max-width: 60ch;
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sc-ink-soft);
+  text-wrap: pretty;
+}
+
+/* ---------- Banner: the one thing visitors came for ---------- */
+
+.banner {
+  --banner-signal: var(--sc-signal-up);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  border-radius: 10px;
+  background: var(--sc-panel);
+  box-shadow:
+    inset 3px 0 0 var(--banner-signal),
+    0 0 0 1px var(--sc-rule);
+}
+
+.banner[data-overall="degraded"] {
+  --banner-signal: var(--sc-signal-warn);
+  /* a wash ON TOP of the panel color: a gradient is how CSS layers two colors */
+  background: linear-gradient(var(--sc-warn-wash), var(--sc-warn-wash)), var(--sc-panel);
+}
+.banner[data-overall="partial"],
+.banner[data-overall="major"] {
+  --banner-signal: var(--sc-signal-down);
+  background: linear-gradient(var(--sc-alarm-wash), var(--sc-alarm-wash)), var(--sc-panel);
+}
+.banner[data-overall="unknown"] {
+  --banner-signal: var(--sc-signal-idle);
+}
+
+.bannerMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bannerText {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--sc-ink);
+}
+
+.updated,
+.sectionMeta,
+.serviceFoot,
+.incidentTime {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--sc-ink-faint);
+}
+
+.ongoing {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sc-ink-soft);
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  margin-top: 40px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sc-ink);
+}
+
+.sectionMeta {
+  text-transform: uppercase;
+}
+
+.panel {
+  border-radius: 10px;
+  background: var(--sc-panel);
+  box-shadow: 0 0 0 1px var(--sc-rule);
+}
+
+.empty {
+  margin: 0;
+  padding: 24px;
+  font-size: 14px;
+  color: var(--sc-ink-soft);
+}
+
+/* ---------- Service rows ---------- */
+
+.service {
+  padding: 18px 24px 16px;
+}
+
+.service + .service {
+  border-top: 1px solid var(--sc-rule);
+}
+
+.serviceHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.serviceName {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sc-ink);
+}
+
+.serviceState {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sc-signal-up);
+}
+
+.serviceState[data-status="degraded"] {
+  color: var(--sc-signal-warn);
+}
+.serviceState[data-status="down"] {
+  color: var(--sc-signal-down);
+}
+.serviceState[data-status="paused"],
+.serviceState[data-status="pending"] {
+  color: var(--sc-ink-faint);
+}
+
+.serviceFoot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+/* 90 day-marks don't fit a phone (they'd push "Today" off screen), so
+   narrow screens show the last 30 days: hide the oldest 60 marks. */
+.tape {
+  min-width: 0;
+}
+
+.narrowOnly {
+  display: none;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .tape > :nth-child(-n + 60) {
+    display: none;
+  }
+  .wideOnly {
+    display: none;
+  }
+  .narrowOnly {
+    display: inline;
+  }
+}
+
+.uptime {
+  color: var(--sc-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Incidents ---------- */
+
+.incidents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.incident {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+}
+
+.incident + .incident {
+  border-top: 1px solid var(--sc-rule);
+}
+
+.incident[data-open] {
+  background: var(--sc-alarm-wash);
+  box-shadow: inset 3px 0 0 var(--sc-signal-down);
+}
+
+.incidentTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sc-ink);
+}
+
+.incidentMeta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--sc-ink-soft);
+}
+
+.incident[data-open] .incidentMeta {
+  color: var(--sc-signal-down);
+}
+
+.incidentTime {
+  flex-shrink: 0;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 56px;
+}
+
+.powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sc-ink-faint);
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 120ms var(--sc-ease-out);
+}
+
+.powered:hover {
+  opacity: 1;
+}
+
+/* ---------- Loading ---------- */
+
+.skeleton {
+  border-radius: 6px;
+  background: var(--sc-panel-raised);
+}
+
+.skeletonTitle {
+  width: 240px;
+  height: 32px;
+  margin-bottom: 24px;
+}
+
+.skeletonBanner {
+  height: 72px;
+}
+
+.skeletonPanel {
+  height: 320px;
+  margin-top: 74px;
+}

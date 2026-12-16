@@ -3,6 +3,7 @@ import "server-only";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { checks, monitors } from "@/db/schema";
+import { lastNDays } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
 import {
   HISTORY_DAYS,
@@ -134,18 +135,6 @@ export async function getDashboardMonitors(): Promise<{ monitors: MonitorView[];
   });
 
   return { monitors: views, asOf: Date.now() };
-}
-
-// ["2026-10-31", ..., "2026-12-14"]: UTC dates, oldest first.
-function lastNDays(n: number): string[] {
-  const today = Date.UTC(
-    new Date().getUTCFullYear(),
-    new Date().getUTCMonth(),
-    new Date().getUTCDate(),
-  );
-  return Array.from({ length: n }, (_, i) =>
-    new Date(today - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10),
-  );
 }
 
 // For the sidebar: when did ANY check last run? Tells us if a checker is alive.

@@ -1,0 +1,44 @@
+.monitor {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sc-ink);
+}
+
+.target {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  color: var(--sc-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.channel {
+  display: inline-block;
+  min-width: 58px;
+  color: var(--sc-ink-faint);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--sc-ink-soft);
+}
+
+.result[data-status="failed"] {
+  color: var(--sc-signal-down);
+  font-weight: 500;
+}
+
+.result[data-status="pending"] {
+  color: var(--sc-signal-warn);
+}
+
+.error {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--sc-ink-faint);
+  overflow-wrap: anywhere;
+}

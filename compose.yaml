@@ -49,6 +49,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # Mailpit: a pretend mail server for development. The app sends real SMTP
+  # to it, and it keeps every message instead of delivering it, so nothing
+  # leaves your computer. Read the "sent" mail at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: statuscraft-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP: where the app sends mail
+      - "127.0.0.1:8025:8025" # web inbox
+
 volumes:
   pgdata:
   redisdata:

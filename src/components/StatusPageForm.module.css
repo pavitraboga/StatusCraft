@@ -1,0 +1,72 @@
+.prefix {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  color: var(--sc-ink-faint);
+}
+
+/* The checklist: an inset well of rows, like the inputs. */
+.list {
+  max-height: 340px;
+  overflow-y: auto;
+  border-radius: 6px;
+  background: var(--sc-canvas);
+  box-shadow: inset 0 0 0 1px var(--sc-rule-strong);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background-color 120ms var(--sc-ease-out);
+}
+
+.option + .option {
+  border-top: 1px solid var(--sc-rule);
+}
+
+.option:hover {
+  background: var(--sc-panel-raised);
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optionName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sc-ink);
+}
+
+.optionUrl {
+  overflow: hidden;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  color: var(--sc-ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fieldError {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--sc-signal-down);
+}
+
+.hint,
+.none {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--sc-ink-faint);
+}
+
+.none {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sc-ink-soft);
+}

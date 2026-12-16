@@ -14,9 +14,9 @@ const LABELS: Record<DayStatus, string> = {
 };
 
 // The classic status-page strip: one small bar per day, oldest on the left.
-export function UptimeBar({ history }: { history: DayStatus[] }) {
+export function UptimeBar({ history, className }: { history: DayStatus[]; className?: string }) {
   return (
-    <div className={classes.bar}>
+    <div className={className ? `${classes.bar} ${className}` : classes.bar}>
       {history.map((day, i) => {
         const daysAgo = history.length - 1 - i;
         const when = daysAgo === 0 ? "Today" : `${daysAgo}d ago`;

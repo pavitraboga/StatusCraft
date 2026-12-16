@@ -27,5 +27,29 @@ export interface MonitorView {
   latency: (number | null)[]; // recent checks, oldest first, null = no response
 }
 
+// ---- Public status pages (/s/<slug>) ----
+// Only what a visitor may see: names and states. No URLs, no error
+// messages, no ids: those could reveal internal details of your systems.
+// All times are numbers (ms), so the whole thing survives JSON in Redis.
+
+export type OverallStatus = "up" | "degraded" | "partial" | "major" | "unknown";
+
+export interface PublicStatusPage {
+  title: string;
+  description: string | null;
+  generatedAt: number;
+  overall: OverallStatus;
+  monitors: {
+    name: string;
+    status: MonitorStatus;
+    uptime: number | null; // % over PUBLIC_HISTORY_DAYS
+    history: DayStatus[]; // one per day, oldest first
+  }[];
+  incidents: { monitorName: string; startedAt: number; resolvedAt: number | null }[];
+}
+
+export const PUBLIC_HISTORY_DAYS = 90;
+export const PUBLIC_INCIDENT_DAYS = 14;
+
 export const HISTORY_DAYS = 45;
 export const LATENCY_POINTS = 32;

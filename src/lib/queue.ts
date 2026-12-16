@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Queue } from "bullmq";
 import { db } from "@/db";
 import { monitors } from "@/db/schema";
+import { redisUrl, withTimeout } from "@/lib/redis";
 
 // ---------------------------------------------------------------------------
 // The job queue, shared by the web app (which changes schedules when you
@@ -16,11 +17,8 @@ import { monitors } from "@/db/schema";
 export const CHECKS_QUEUE = "checks";
 export type CheckJob = { monitorId: string };
 
-export function redisUrl() {
-  const url = process.env.REDIS_URL;
-  if (!url) throw new Error("REDIS_URL is not set. Copy it from .env.example to .env.local.");
-  return url;
-}
+// Re-exported so existing imports from "@/lib/queue" keep working.
+export { redisUrl, withTimeout };
 
 // One Queue object per process (kept on globalThis so Next.js hot reload
 // doesn't open a new Redis connection on every save).
@@ -108,17 +106,6 @@ export async function reconcileSchedules() {
     }
   }
   return { active: wanted.size, added, removed };
-}
-
-/** Rejects if `promise` takes longer than `ms`. */
-export function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
-  let timer: NodeJS.Timeout;
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms} ms`)), ms);
-    }),
-  ]).finally(() => clearTimeout(timer));
 }
 
 /**

@@ -33,6 +33,15 @@ export function formatTime(
   return local ? text : `${text} UTC`;
 }
 
+// ["2026-10-31", ..., "2026-12-14"]: UTC dates, oldest first.
+export function lastNDays(n: number): string[] {
+  const now = new Date();
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Array.from({ length: n }, (_, i) =>
+    new Date(today - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+  );
+}
+
 export function median(values: number[]) {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
