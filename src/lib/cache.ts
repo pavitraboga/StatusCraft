@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Redis } from "ioredis";
-import { redisUrl, withTimeout } from "@/lib/redis";
+import { cacheRedisUrl, withTimeout } from "@/lib/redis";
 
 // ---------------------------------------------------------------------------
 // A small Redis cache, using the "cache-aside" pattern:
@@ -19,11 +19,11 @@ import { redisUrl, withTimeout } from "@/lib/redis";
 // slower, but it never breaks.
 // ---------------------------------------------------------------------------
 
-// Separate from BullMQ's connection: different job, different settings.
+// Its own Redis server (CACHE_REDIS_URL): see redis.ts for why.
 const g = globalThis as unknown as { cacheRedis?: Redis };
 function client() {
   if (!g.cacheRedis) {
-    g.cacheRedis = new Redis(redisUrl(), {
+    g.cacheRedis = new Redis(cacheRedisUrl(), {
       enableOfflineQueue: false, // Redis down? fail right away, don't queue up
       maxRetriesPerRequest: 1,
       connectTimeout: 2000,
@@ -38,6 +38,31 @@ function client() {
     });
   }
   return g.cacheRedis;
+}
+
+/**
+ * The client, once it can take commands.
+ * With enableOfflineQueue off, a command sent while the connection is still
+ * being OPENED fails at once. So the very first request after a server
+ * starts would always miss (and a cache delete would be lost). While the
+ * client is starting up, wait for it; the caller's time budget still applies.
+ * A connection that was LOST ("reconnecting") still fails fast: no waiting
+ * on a Redis that is down.
+ */
+const g2 = globalThis as unknown as { cacheReady?: Promise<void> };
+async function readyClient() {
+  const c = client();
+  if (c.status === "wait" || c.status === "connecting" || c.status === "connect") {
+    // One shared promise, so 100 requests during startup add ONE listener.
+    g2.cacheReady ??= new Promise<void>((resolve) =>
+      c.once("ready", () => {
+        g2.cacheReady = undefined;
+        resolve();
+      }),
+    );
+    await g2.cacheReady;
+  }
+  return c;
 }
 
 const REDIS_BUDGET_MS = 250; // a cache that's slower than the database is useless
@@ -59,7 +84,11 @@ export async function cached<T>(
   load: () => Promise<T>,
 ): Promise<{ value: T; hit: boolean }> {
   try {
-    const raw = await withTimeout(client().get(key), REDIS_BUDGET_MS, "cache read");
+    const raw = await withTimeout(
+      readyClient().then((c) => c.get(key)),
+      REDIS_BUDGET_MS,
+      "cache read",
+    );
     // GET returns null when the key doesn't exist. A stored value is always
     // a JSON string, even a cached "not found" ("null"), so the two differ.
     if (raw !== null) return { value: JSON.parse(raw) as T, hit: true };
@@ -75,11 +104,13 @@ export async function cached<T>(
     pending.then(
       (value) =>
         withTimeout(
-          client().set(
-            key,
-            JSON.stringify(value),
-            "EX",
-            typeof ttlSeconds === "function" ? ttlSeconds(value) : ttlSeconds,
+          readyClient().then((c) =>
+            c.set(
+              key,
+              JSON.stringify(value),
+              "EX",
+              typeof ttlSeconds === "function" ? ttlSeconds(value) : ttlSeconds,
+            ),
           ),
           REDIS_BUDGET_MS,
           "cache write",
@@ -98,7 +129,11 @@ export async function cached<T>(
 export async function invalidate(...keys: string[]) {
   if (keys.length === 0) return;
   try {
-    await withTimeout(client().del(...keys), REDIS_BUDGET_MS, "cache delete");
+    await withTimeout(
+      readyClient().then((c) => c.del(...keys)),
+      REDIS_BUDGET_MS,
+      "cache delete",
+    );
   } catch (err) {
     console.warn(`[cache] delete failed (entries expire on their own):`, (err as Error).message);
   }

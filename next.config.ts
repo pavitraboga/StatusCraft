@@ -1,14 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Build a self-contained server (.next/standalone) with only the files it
+  // needs, so the Docker image doesn't carry all of node_modules.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   // The dev-only "N" badge would sit on top of our sidebar footer.
   devIndicators: { position: "bottom-right" },
-  // Load these with plain Node `require` instead of bundling them.
-  // BullMQ reads its Redis Lua scripts from files next to its own code,
-  // and bundling would move the code away from those files.
+  // Load these Node-only libraries with plain `require` instead of running
+  // them through the Next.js bundler: less build work, fewer surprises.
+  // (They CAN be bundled: the worker image bundles them with esbuild.)
   serverExternalPackages: ["bullmq", "ioredis"],
 };
 

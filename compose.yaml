@@ -3,7 +3,8 @@
 # Stop:   docker compose down        (data is kept in the named volumes)
 # Wipe:   docker compose down -v     (deletes the volumes = all data)
 #
-# Caddy will join this file in a later milestone.
+# This file is LOCAL development infrastructure. The full production stack
+# (app, workers, Caddy) is compose.prod.yaml.
 
 services:
   postgres:
@@ -43,6 +44,27 @@ services:
       - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # A SECOND Redis, only for the cache (status pages). Opposite rules to the
+  # queue's: when full, evict the least recently used keys (LRU). Nothing is
+  # saved to disk; a restart just means a few cache misses.
+  redis-cache:
+    image: redis:8-alpine
+    container_name: statuscraft-redis-cache
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --maxmemory 64mb
+      - --maxmemory-policy allkeys-lru
+      - --save ""
+      - --appendonly no
+    ports:
+      - "127.0.0.1:6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

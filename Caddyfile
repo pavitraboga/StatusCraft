@@ -1,0 +1,55 @@
+# Caddy: the front door. Every request from the internet arrives here first.
+#   - HTTPS: with a real domain in SITE_ADDRESS, Caddy gets and renews a
+#     free Let's Encrypt certificate by itself. (":80" = plain HTTP, local.)
+#   - Load balancing: spreads requests over all running web replicas.
+#   - Hardening: size limits, security headers, compression.
+
+{$SITE_ADDRESS::80} {
+	# Compress text responses (HTML, JS, JSON): less to download.
+	encode zstd gzip
+
+	# Nobody needs to upload more than this to StatusCraft.
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		# Browsers: only ever use HTTPS for this site (ignored over plain HTTP).
+		Strict-Transport-Security "max-age=31536000"
+		# Don't guess file types; don't let other sites frame our pages.
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Don't advertise the server software.
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy {
+		# "dynamic a": ask Docker's DNS for every IP behind the name `web`,
+		# again every few seconds. Scale web to 3 replicas and Caddy finds
+		# the new one by itself, no config change.
+		dynamic a {
+			name web
+			port 3000
+			refresh 5s
+		}
+		lb_policy round_robin
+
+		# If a replica fails to answer (crashed, restarting during a deploy),
+		# retry the request on another one for up to 5s, and skip the bad one
+		# for 30s. The visitor never sees the failure.
+		lb_try_duration 5s
+		fail_duration 30s
+		unhealthy_status 502 503 504
+
+		# Pass every chunk on immediately. Next.js streams pages (the
+		# Suspense parts arrive later); buffering would hold them all back.
+		flush_interval -1
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

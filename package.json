@@ -14,7 +14,8 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "db:claim": "tsx --env-file=.env.local scripts/claim.ts",
     "check:once": "tsx --env-file=.env.local scripts/check-once.ts",
-    "worker": "tsx --env-file=.env.local src/worker/index.ts"
+    "worker": "tsx --env-file=.env.local src/worker/index.ts",
+    "build:worker": "esbuild worker=src/worker/index.ts migrate=scripts/migrate.ts --bundle --platform=node --target=node24 --format=cjs --outdir=dist --external:msgpackr-extract --log-level=warning"
   },
   "dependencies": {
     "@mantine/core": "^7.17.8",
@@ -39,6 +40,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "postcss": "^8.5.35",

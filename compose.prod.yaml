@@ -1,0 +1,170 @@
+# The WHOLE StatusCraft stack, as it runs on a server.
+#
+#   cp .env.prod.example .env.prod      (then fill it in)
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+#
+# Scale without editing anything:
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --scale worker=4
+#
+#                internet
+#                   |
+#              [ caddy ]  :80 / :443   <- the ONLY published ports
+#               /     \
+#          [ web ]  [ web ]            Next.js replicas (round robin)
+#               \     /
+#   [ postgres ] [ redis: queue ] [ redis-cache ]
+#               /     \
+#        [ worker ]  [ worker ]        checks + alerts, share the queue
+#
+# Databases are NOT published to the host: only containers on this
+# compose network can reach them.
+
+name: statuscraft-prod
+
+# Settings shared by web, worker and migrate. A YAML "anchor" (&) written
+# once and pulled in below with "<<: *app-env".
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://statuscraft:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}@postgres:5432/statuscraft
+  REDIS_URL: redis://redis:6379
+  CACHE_REDIS_URL: redis://redis-cache:6379
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env.prod}
+  BETTER_AUTH_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env.prod}
+  APP_URL: ${PUBLIC_URL}
+  SMTP_URL: ${SMTP_URL:-}
+  MAIL_FROM: ${MAIL_FROM:-StatusCraft <alerts@statuscraft.local>}
+
+x-app-build: &app-build
+  context: .
+  secrets: [actions_key]
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: statuscraft
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: statuscraft
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U statuscraft -d statuscraft"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The job queue. Must never drop data: noeviction + saved to disk.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The cache. May drop anything: LRU eviction, memory only.
+  redis-cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command:
+      ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Runs once per deploy, BEFORE the app starts: brings the schema up to date.
+  migrate:
+    build:
+      <<: *app-build
+      target: worker
+    image: statuscraft-worker
+    command: ["node", "dist/migrate.js"]
+    environment:
+      <<: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build:
+      <<: *app-build
+      target: web
+    image: statuscraft-web
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+    deploy:
+      replicas: ${WEB_REPLICAS:-2}
+    # Docker asks every replica "are you OK?" and marks it (un)healthy.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 20s
+      retries: 3
+    # On stop/redeploy: SIGTERM, then up to 30s to finish open requests.
+    stop_grace_period: 30s
+
+  worker:
+    build:
+      <<: *app-build
+      target: worker
+    image: statuscraft-worker
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+    # Time to finish the checks and alerts already in flight.
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates live here. Keep this volume: Let's Encrypt rate-limits
+      # how often you can ask for new ones.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+# The Server Actions key, read from .env.prod and handed to the build only.
+secrets:
+  actions_key:
+    environment: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

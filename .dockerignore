@@ -1,0 +1,12 @@
+# What NOT to send to Docker when building. Smaller, faster, and no secrets.
+node_modules
+.next
+dist
+.git
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.interface-design
+README.md
